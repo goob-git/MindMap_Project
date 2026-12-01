@@ -1,0 +1,122 @@
+import interactor 
+from pyvis.network import Network
+import networkx as nx
+import json
+
+G = nx.Graph()
+data = interactor.data_ingestion("wordbase.txt")
+thought_dict = {}
+
+def generate_graph(data):
+    
+    for node in data:
+        category = node[0].strip()
+        thought = node[1].strip()
+        
+        thought_dict[category] = thought
+        G.add_node(category, thoughts = thought)
+        
+def display_network(G, filename="network.html"):
+    
+    net = Network(height="700px", width="100%", notebook=False)
+    net.from_nx(G)
+    
+    net.save_graph(filename)
+    
+    with open(filename, "r", encoding="utf-8") as f:
+        html_content = f.read()
+        
+    js_thought_dict = json.dumps(thought_dict)
+    
+    # This shit is AI SLOPPOP!!
+    custom_ui_script = f"""
+    <!-- Thought Bubble HTML Structure (Fixed positioning relative to screen viewport) -->
+    <div id="thoughtBubble" class="hidden" style="position: fixed; background: #ffffff; padding: 15px 20px; border-radius: 10px; box-shadow: 0 8px 20px rgba(0,0,0,0.2); z-index: 9999; max-width: 260px; color: #333; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; border: 1px solid #e1e4e8; pointer-events: auto;">
+        <h4 id="bubbleCategory" style="margin: 0 0 6px 0; font-size: 15px; color: #1a73e8; font-weight: 600;"></h4>
+        <p id="bubbleText" style="margin: 0 0 10px 0; font-size: 13px; line-height: 1.4; color: #444;"></p>
+    </div>
+
+    <!-- Hidden CSS Class -->
+    <style>
+        .hidden {{
+            display: none !important;
+        }}
+    </style>
+
+    <script type="text/javascript">
+        var thoughtMap = {js_thought_dict};
+
+        function toggleThoughtBubble() {{
+            const bubble = document.getElementById('thoughtBubble');
+            bubble.classList.toggle('hidden');
+        }}
+
+        window.addEventListener("load", function() {{
+            // Ensure network is ready before listening for clicks
+            if (typeof network === 'undefined') {{
+                console.error("PyVis network object not found!");
+                return;
+            }}
+
+            network.on("click", function(params) {{
+                var bubble = document.getElementById('thoughtBubble');
+                
+                if (params.nodes.length > 0) {{
+                    var clickedNodeId = params.nodes[0];
+                    var nodeData = nodes.get(clickedNodeId);
+                    
+                    if (nodeData) {{
+                        var categoryName = nodeData.label || clickedNodeId;
+                        var thought = thoughtMap[categoryName] || "No thought recorded.";
+                        
+                        // Populate bubble text
+                        document.getElementById('bubbleCategory').innerText = categoryName;
+                        document.getElementById('bubbleText').innerText = thought;
+                        
+                        // 1. Get canvas coordinates of the clicked node
+                        var nodePosition = network.getPositions([clickedNodeId])[clickedNodeId];
+                        
+                        // 2. Convert canvas coordinates to DOM screen pixel coordinates
+                        var domPosition = network.canvasToDOM(nodePosition);
+                        
+                        // 3. Position relative to the viewport using fixed positioning
+                        // We add the canvas wrapper's bounding rect offset to ensure precision
+                        var canvasRect = document.getElementsByTagName('canvas')[0].getBoundingClientRect();
+                        
+                        bubble.style.left = (canvasRect.left + domPosition.x + 15) + 'px';
+                        bubble.style.top = (canvasRect.top + domPosition.y - 15) + 'px';
+                        
+                        // Show the bubble
+                        bubble.classList.remove('hidden');
+                    }}
+                }} else {{
+                    // Clicking background hides the bubble
+                    bubble.classList.add('hidden');
+                }}
+            }});
+        }});
+    </script>
+    </body>
+    """
+    
+    html_content = html_content.replace("</body>", custom_ui_script)
+    
+    with open(filename, "w", encoding="utf-8") as f:
+        f.write(html_content)
+        
+    import webbrowser
+    webbrowser.open(filename)
+    
+  
+
+generate_graph(data)
+display_network(G)
+print(G.nodes.data())
+print(G.nodes["Gym"])
+
+
+    
+
+
+
+
