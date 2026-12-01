@@ -1,0 +1,56 @@
+def read_from_file(file_name):
+    with open(file_name, "r", encoding="utf-8") as file:
+        content = file.read()       
+        return content
+            
+def write_to_file(file_name, text):
+    with open(file_name, "a", encoding="utf-8") as file:
+        file.write(text)
+
+def data_egestion(file_name):
+    
+    complete_text = ""
+    i = "0"
+    
+    while i == "0":
+        category = input("Input category: ").strip()
+        thought = input("Thought category: ").strip()
+        
+        entry = f"{category} ι {thought} ⚡"
+        complete_text += entry
+    
+        i = input("If want to continue, enter 0: ")
+        
+    write_to_file(file_name, complete_text)
+    return 1
+
+def data_ingestion(file_name):
+    
+    text = read_from_file(file_name)
+    raw_list = []
+    category_thought = []
+
+    chunks = text.split('⚡')
+    
+    for chunk in chunks:
+        
+        clean_chunk = chunk.strip()
+        if not clean_chunk:
+            continue
+        
+        raw_list = chunk.split('ι')
+        category_thought.append(raw_list)
+        
+    return category_thought
+
+data_egestion("wordbase.txt")
+
+
+    
+    
+
+
+
+
+
+
